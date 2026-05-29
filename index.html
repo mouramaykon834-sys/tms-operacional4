@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TMS Operacional — Controle de Jornada</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg-base: #060810;
+    --bg-panel: #0b0f1a;
+    --bg-card: #0f1423;
+    --bg-card2: #131829;
+    --bg-hover: #1a2035;
+    --bg-input: #0d1220;
+    --border: #1e2a45;
+    --border-bright: #2a3a5c;
+    --accent: #00d4ff;
+    --accent2: #0088cc;
+    --accent-glow: rgba(0,212,255,0.15);
+    --green: #00e676;
+    --green-dim: #00c853;
+    --green-bg: rgba(0,230,118,0.08);
+    --yellow: #ffab00;
+    --yellow-bg: rgba(255,171,0,0.08);
+    --red: #ff1744;
+    --red-bg: rgba(255,23,68,0.08);
+    --blue: #448aff;
+    --blue-bg: rgba(68,138,255,0.08);
+    --purple: #ea80fc;
+    --text-primary: #e8eaf6;
+    --text-secondary: #8896b3;
+    --text-muted: #4a5568;
+    --sidebar-w: 240px;
+    --topbar-h: 56px;
+    --font-main: 'Exo 2', sans-serif;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Rajdhani', sans-serif;
+    --shadow-card: 0 4px 24px rgba(0,0,0,0.5);
+    --shadow-glow: 0 0 20px rgba(0,212,255,0.1);
+    --radius: 8px;
+    --radius-sm: 4px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: 14px;
+    overflow: hidden;
+  }
+
+  #app { display: flex; height: 100vh; overflow: hidden; }
+
+  #sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    overflow: hidden;
+  }
+
+  .sidebar-logo {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--topbar-h);
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-display);
+    font-size: 18px; font-weight: 700;
+    color: #000; flex-shrink: 0;
+    box-shadow: 0 0 12px rgba(0,212,255,0.4);
+  }
+
+  .logo-text { line-height: 1.1; }
+  .logo-text strong { display: block; font-family: var(--font-display); font-size: 16px; font-weight: 700; letter-spacing: 1px; color: var(--accent); }
+  .logo-text span { font-size: 10px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; font-family: var(--font-mono); }
+
+  .sidebar-section-title {
+    padding: 14px 20px 6px;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 13px; font-weight: 500;
+    border-left: 3px solid transparent;
+    transition: all 0.18s;
+    user-select: none;
+  }
+
+  .nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .nav-item.active {
+    background: var(--accent-glow);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .nav-icon { width: 18px; text-align: center; font-size: 15px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    line-height: 1.6;
+  }
+
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  #topbar {
+    height: var(--topbar-h);
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .topbar-title {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+  }
+
+  .topbar-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-left: 2px;
+  }
+
+  .topbar-spacer { flex: 1; }
+
+  .topbar-time {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--accent);
+    background: var(--accent-glow);
+    padding: 4px 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,212,255,0.2);
+  }
+
+  .badge-live {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10px; font-family: var(--font-mono);
+    color: var(--green); letter-spacing: 1px;
+  }
+
+  .dot-live {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse-dot 1.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,230,118,0.5); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 5px rgba(0,230,118,0); }
+  }
+
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    background: var(--bg-base);
+  }
+
+  #content::-webkit-scrollbar { width: 6px; }
+  #content::-webkit-scrollbar-track { background: var(--bg-base); }
+  #content::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  .page { display: none; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.5px;
+  }
+
+  .section-subtitle {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-top: 2px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--kpi-color, var(--accent));
+  }
+
+  .kpi-card:hover {
+    border-color: var(--border-bright);
+    background: var(--bg-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+  }
+
+  .kpi-card.active-filter {
+    border-color: var(--kpi-color, var(--accent));
+    box-shadow: 0 0 0 1px var(--kpi-color, var(--accent)), var(--shadow-card);
+  }
+
+  .kpi-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--kpi-color, var(--accent));
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .kpi-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .table-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .table-header-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .table-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .table-count {
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    background: var(--bg-card2);
+    padding: 2px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    padding: 10px 16px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    background: var(--bg-card2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(30,42,69,0.5);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--bg-hover); }
+
+  td {
+    padding: 11px 16px;
+    font-size: 13px;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .td-mono { font-family: var(--font-mono); font-size: 12px; }
+
+  .empty-row td {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+
+  .badge-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+  .badge-ativo { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,230,118,0.2); }
+  .badge-folga { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(255,171,0,0.2); }
+  .badge-atrasado { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,23,68,0.2); }
+  .badge-correto { background: var(--green-bg); color: var(--green); border: 1px solid rgba(0,230,118,0.2); }
+  .badge-erro { background: var(--red-bg); color: var(--red); border: 1px solid rgba(255,23,68,0.2); }
+  .badge-justificado { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(255,171,0,0.2); }
+  .badge-alteracao { background: var(--blue-bg); color: var(--blue); border: 1px solid rgba(68,138,255,0.2); }
+
+  .score-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .score-bar-bg {
+    flex: 1; height: 5px; background: var(--border);
+    border-radius: 3px; overflow: hidden; min-width: 60px;
+  }
+  .score-bar-fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+  .score-val { font-family: var(--font-mono); font-size: 12px; min-width: 38px; text-align: right; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 14px;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-main);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+    letter-spacing: 0.3px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    box-shadow: 0 2px 12px rgba(0,212,255,0.2);
+  }
+  .btn-primary:hover { box-shadow: 0 4px 20px rgba(0,212,255,0.35); transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: var(--bg-card2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-bright); }
+
+  .btn-danger {
+    background: var(--red-bg);
+    color: var(--red);
+    border: 1px solid rgba(255,23,68,0.2);
+  }
+  .btn-danger:hover { background: rgba(255,23,68,0.15); }
+
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+
+  .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .form-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .form-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+
+  .form-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .form-control {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    color: var(--text-primary);
+    font-family: var(--font-main);
+    font-size: 13px;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+
+  .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,212,255,0.1); }
+
+  textarea.form-control { resize: vertical; min-height: 60px; }
+
+  .filter-bar {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+  }
+
+  .filter-reset {
+    font-size: 10px;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-family: var(--font-mono);
+    text-decoration: underline;
+    background: none; border: none;
+    padding: 8px 0;
+    transition: color 0.15s;
+  }
+  .filter-reset:hover { color: var(--accent); }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal-box {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    border-radius: var(--radius);
+    width: 100%; max-width: 520px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    animation: modalIn 0.2s ease;
+  }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.94) translateY(-10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: var(--font-display);
+    font-size: 17px; font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .modal-close {
+    background: none; border: none;
+    color: var(--text-muted); font-size: 20px;
+    cursor: pointer; padding: 2px 6px;
+    border-radius: 4px; transition: all 0.15s;
+  }
+  .modal-close:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+  .modal-body { padding: 20px 22px; }
+  .modal-footer { padding: 14px 22px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+
+  .rank-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(30,42,69,0.5);
+    transition: background 0.15s;
+  }
+  .rank-row:last-child { border-bottom: none; }
+  .rank-row:hover { background: var(--bg-hover); }
+
+  .rank-num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-muted);
+    width: 24px; text-align: center;
+    flex-shrink: 0;
+  }
+  .rank-num.top1 { color: #ffd700; }
+  .rank-num.top2 { color: #c0c0c0; }
+  .rank-num.top3 { color: #cd7f32; }
+
+  .rank-name { flex: 1; font-weight: 500; font-size: 13px; }
+  .rank-placa { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+  .history-item {
+    display: flex; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(30,42,69,0.4);
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0; margin-top: 4px;
+  }
+  .history-content { flex: 1; }
+  .history-label { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+  .history-detail { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); }
+  .history-obs { font-size: 11px; color: var(--text-secondary); margin-top: 2px; font-style: italic; }
+
+  .desempenho-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+
+  .desempenho-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .desempenho-card:hover { border-color: var(--border-bright); background: var(--bg-hover); transform: translateY(-2px); box-shadow: var(--shadow-card); }
+
+  .dcard-name { font-family: var(--font-display); font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .dcard-placa { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 12px; }
+  .dcard-score-big { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+  .dcard-status { margin-top: 8px; }
+
+  #toast-container {
+    position: fixed;
+    bottom: 20px; right: 20px;
+    z-index: 9999;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+
+  .toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    font-size: 13px;
+    color: var(--text-primary);
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: var(--shadow-card);
+    animation: toastIn 0.25s ease;
+    min-width: 240px;
+  }
+  .toast.success { border-left: 3px solid var(--green); }
+  .toast.error { border-left: 3px solid var(--red); }
+  .toast.info { border-left: 3px solid var(--accent); }
+  .toast-icon { font-size: 16px; flex-shrink: 0; }
+
+  @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+  @keyframes toastOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(20px); } }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  @media (max-width: 700px) {
+    :root { --sidebar-w: 0px; }
+    #sidebar { display: none; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .desempenho-grid { grid-template-columns: 1fr; }
+  }
+
+  .flex { display: flex; }
+  .gap-8 { gap: 8px; }
+  .mb-16 { margin-bottom: 16px; }
+  .text-accent { color: var(--accent); }
+  .text-green { color: var(--green); }
+  .text-muted { color: var(--text-muted); }
+  .fw-700 { font-weight: 700; }
+  .font-mono { font-family: var(--font-mono); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">T</div>
+      <div class="logo-text">
+        <strong>TMS OPS</strong>
+        <span>v3.0 · OPERACIONAL</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section-title">Painel</div>
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">▦</span> Dashboard
+    </div>
+
+    <div class="sidebar-section-title">Gestão</div>
+    <div class="nav-item" onclick="navigate('motoristas')">
+      <span class="nav-icon">◉</span> Motoristas
+    </div>
+    <div class="nav-item" onclick="navigate('folgas')">
+      <span class="nav-icon">◷</span> Folgas / Férias
+    </div>
+    <div class="nav-item" onclick="navigate('registros')">
+      <span class="nav-icon">◈</span> Registros Op.
+    </div>
+
+    <div class="sidebar-section-title">Análise</div>
+    <div class="nav-item" onclick="navigate('score')">
+      <span class="nav-icon">◆</span> Score Operacional
+    </div>
+    <div class="nav-item" onclick="navigate('desempenho')">
+      <span class="nav-icon">◎</span> Desempenho
+    </div>
+
+    <div class="sidebar-section-title">Integração</div>
+    <div class="nav-item" onclick="openApiModal()">
+      <span class="nav-icon">⚡</span> API Key
+    </div>
+
+    <div class="sidebar-footer">
+      <div>TMS · Sistema de Controle</div>
+      <div>de Jornada de Motoristas</div>
+      <div style="margin-top:6px;color:var(--accent)">● Cloud Firestore Ativo</div>
+    </div>
+  </nav>
+
+  <div id="main">
+    <div id="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard Operacional</div>
+        <div class="topbar-subtitle" id="topbar-subtitle">VISÃO GERAL DO SISTEMA</div>
+      </div>
+      <div class="topbar-spacer"></div>
+      <div class="badge-live"><div class="dot-live"></div> ONLINE</div>
+      <div class="topbar-time" id="clock">--:--:--</div>
+    </div>
+
+    <div id="content">
+      <!-- DASHBOARD PAGE -->
+      <div id="page-dashboard" class="page active">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Dashboard Operacional</div>
+            <div class="section-subtitle">MONITORAMENTO EM TEMPO REAL · CLIQUE NOS CARDS PARA FILTRAR</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-secondary" onclick="clearDashFilter()">✕ Limpar Filtro</button>
+            <button class="btn btn-primary" onclick="exportToExcel()">📊 Exportar Excel</button>
+            <button class="btn btn-primary" onclick="exportToPDF()">📄 Exportar PDF</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="table-container">
+          <div class="table-header-bar">
+            <div class="table-title">
+              ◈ Painel de Motoristas
+              <span class="table-count" id="dash-count">0 registros</span>
+            </div>
+            <input class="form-control" style="width:200px" type="text" id="dash-search" placeholder="Buscar motorista..." oninput="renderDashboard()">
+          </div>
+          <div class="table-wrap">
+            <table id="dashboard-table">
+              <thead>
+                <tr><th>#</th><th>Nome</th><th>CPF</th><th>Placa</th><th>Operador</th><th>Status</th><th>Score</th><th>Registros</th><th>Último Reg.</th></tr>
+              </thead>
+              <tbody id="dash-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- MOTORISTAS PAGE -->
+      <div id="page-motoristas" class="page">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Cadastro de Motoristas</div>
+            <div class="section-subtitle">GERENCIAMENTO DA FROTA OPERACIONAL</div>
+          </div>
+        </div>
+
+        <div class="form-panel">
+          <div class="form-title" id="motorista-form-title">➕ Novo Motorista</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Nome Completo *</label>
+              <input class="form-control" type="text" id="m-nome" placeholder="Nome do motorista">
+            </div>
+            <div class="form-group">
+              <label class="form-label">CPF *</label>
+              <input class="form-control" type="text" id="m-cpf" placeholder="000.000.000-00" maxlength="14">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Placa do Veículo *</label>
+              <input class="form-control" type="text" id="m-placa" placeholder="ABC-1234">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Operador Responsável</label>
+              <input class="form-control" type="text" id="m-operador" placeholder="Nome do operador">
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="salvarMotorista()">💾 Salvar</button>
+            <button class="btn btn-secondary" onclick="cancelarEditMotorista()">✕ Cancelar</button>
+          </div>
+          <input type="hidden" id="m-edit-id">
+        </div>
+
+        <div class="table-container">
+          <div class="table-header-bar">
+            <div class="table-title">
+              ◉ Motoristas Cadastrados
+              <span class="table-count" id="motoristas-count">0</span>
+            </div>
+            <input class="form-control" style="width:200px" type="text" id="motoristas-search" placeholder="Buscar..." oninput="renderMotoristas()">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Nome</th><th>CPF</th><th>Placa</th><th>Operador</th><th>Status</th><th>Score</th><th>Ações</th></tr></thead>
+              <tbody id="motoristas-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOLGAS PAGE -->
+      <div id="page-folgas" class="page">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Folgas &amp; Férias</div>
+            <div class="section-subtitle">GESTÃO DE PERÍODOS DE AFASTAMENTO</div>
+          </div>
+        </div>
+
+        <div class="form-panel">
+          <div class="form-title" id="folga-form-title">➕ Registrar Folga / Férias</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Motorista</label>
+              <select class="form-control" id="f-motorista"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Data Início</label> <input class="form-control" type="date" id="f-inicio">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Data Fim</label>
+              <input class="form-control" type="date" id="f-fim">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tipo</label>
+              <select class="form-control" id="f-tipo">
+                <option value="Folga">Folga</option>
+                <option value="Férias">Férias</option>
+                <option value="Atestado">Atestado</option>
+                <option value="Licença">Licença</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Observação</label>
+              <input class="form-control" type="text" id="f-obs" placeholder="Observação (opcional)">
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="salvarFolga()">💾 Registrar</button>
+            <button class="btn btn-secondary" onclick="cancelarEditFolga()">✕ Cancelar</button>
+          </div>
+          <input type="hidden" id="f-edit-id">
+        </div>
+
+        <div class="filter-bar">
+          <div class="form-group" style="min-width:160px">
+            <label class="form-label">Motorista</label>
+            <select class="form-control" id="ff-motorista" onchange="renderFolgas()">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="form-group" style="min-width:120px">
+            <label class="form-label">Status</label>
+            <select class="form-control" id="ff-status" onchange="renderFolgas()">
+              <option value="">Todos</option>
+              <option value="ativa">Ativa</option>
+              <option value="encerrada">Encerrada</option>
+            </select>
+          </div>
+          <button class="filter-reset" onclick="resetFolgaFilter()">↺ Limpar</button>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header-bar">
+            <div class="table-title">◷ Registros de Afastamento <span class="table-count" id="folgas-count">0</span></div>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>#</th><th>Motorista</th><th>Tipo</th><th>Início</th><th>Fim</th><th>Situação</th><th>Obs.</th><th>Ações</th></tr></thead>
+              <tbody id="folgas-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- REGISTROS PAGE -->
+      <div id="page-registros" class="page">
+        <div class="section-header">
+          <div>
+            <div class="section-title">Registros Operacionais</div>
+            <div class="section-subtitle">ÁREA DIÁRIA DE LANÇAMENTOS</div>
+          </div>
+        </div>
+
+        <div class="form-panel">
+          <div class="form-title" id="reg-form-title">➕ Novo Registro</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Motorista</label>
+              <select class="form-control" id="r-motorista"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tipo</label>
+              <select class="form-control" id="r-tipo">
+                <option value="Correto">✔ Correto</option>
+                <option value="Erro">✖ Erro (-5%)</option>
+                <option value="Justificado">⚠ Justificado (-2%)</option>
+                <option value="Alteração">✎ Alteração (-1%)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Data</label>
+              <input class="form-control" type="date" id="r-data">
+            </div>
+          </div>
+          <div class="form-group mb-16">
+            <label class="form-label">Observação / Detalhamento *</label>
+            <textarea class="form-control" id="r-obs" placeholder="Descreva o registro operacional..."></textarea>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="salvarRegistro()">💾 Salvar</button>
+            <button class="btn btn-secondary" onclick="cancelarEditRegistro()">✕ Cancelar</button>
+          </div>
+          <input type="hidden" id="r-edit-id">
+        </div>
+
+        <div class="filter-bar">
+          <div class="form-group"><label class="form-label">Motorista</label><select class="form-control" id="rf-motorista" onchange="renderRegistros()"><option value="">Todos</option></select></div>
+          <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="rf-tipo" onchange="renderRegistros()"><option value="">Todos</option><option>Correto</option><option>Erro</option><option>Justificado</option><option>Alteração</option></select></div>
+          <div class="form-group"><label class="form-label">Data Início</label><input class="form-control" type="date" id="rf-di" onchange="renderRegistros()"></div>
+          <div class="form-group"><label class="form-label">Data Fim</label><input class="form-control" type="date" id="rf-df" onchange="renderRegistros()"></div>
+          <button class="filter-reset" onclick="resetRegFilter()">↺ Limpar</button>
+        </div>
+
+        <div class="table-container">
+          <div class="table-header-bar"><div class="table-title">◈ Histórico de Lançamentos <span class="table-count" id="registros-count">0</span></div></div>
+          <div class="table-wrap">
+            <table><thead><tr><th>#</th><th>Motorista</th><th>Placa</th><th>Data</th><th>Tipo</th><th>Observação</th><th>Ações</th></tr></thead>
+              <tbody id="registros-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCORE PAGE -->
+      <div id="page-score" class="page">
+        <div class="section-header"><div><div class="section-title">Score de Qualidade Operacional</div><div class="section-subtitle">RANKING DE EFICIÊNCIA DA JORNADA</div></div></div>
+        <div class="table-container" style="max-width: 700px;"><div class="table-header-bar"><div class="table-title">🏆 Ranking Geral</div></div><div id="score-ranking-body" style="padding: 6px 0;"></div></div>
+      </div>
+
+      <!-- DESEMPENHO PAGE -->
+      <div id="page-desempenho" class="page">
+        <div class="section-header"><div><div class="section-title">Fichas de Desempenho</div><div class="section-subtitle">HISTÓRICO INDIVIDUAL COMPLETO</div></div><button class="btn btn-secondary" id="btn-back-desemp" style="display:none" onclick="backDesempenho()">← Voltar</button></div>
+        <div id="desempenho-lista"><div class="filter-bar"><div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="desemp-filter-status" onchange="renderDesempenho()"><option value="">Todos</option><option value="Ativo">Ativo</option><option value="Folga">Em Afastamento</option></select></div><div class="form-group"><label class="form-label">Buscar</label><input class="form-control" type="text" id="desemp-search" placeholder="Nome ou placa..." oninput="renderDesempenho()"></div><button class="filter-reset" onclick="resetDesempFilter()">↺ Limpar</button></div><div class="desempenho-grid" id="desempenho-grid"></div></div>
+        <div id="desempenho-detalhe" style="display:none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<!-- API MODAL -->
+<div id="api-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header"><div class="modal-title">🔐 Configuração de API Key</div><button class="modal-close" onclick="closeApiModal()">×</button></div>
+    <div class="modal-body">
+      <div class="form-group mb-16"><label class="form-label">Usuário</label><input class="form-control" type="text" id="api-user" placeholder="Usuário administrador"></div>
+      <div class="form-group mb-16"><label class="form-label">Senha</label><input class="form-control" type="password" id="api-pass" placeholder="Senha"></div>
+      <div class="form-group mb-16"><label class="form-label">API Key (Gerada)</label><input class="form-control" type="text" id="api-key-display" readonly placeholder="Clique em Gerar Chave"></div>
+      <div class="info-box">⚡ Use esta chave para integrar sistemas externos via API. Endpoint: /api/consulta</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-primary" onclick="generateApiKey()">🔑 Gerar Chave</button><button class="btn btn-secondary" onclick="closeApiModal()">Fechar</button></div>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+  import { getFirestore, collection, onSnapshot, addDoc, updateDoc, deleteDoc, doc, query, orderBy, getDocs, where } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCL7oTI4GoRhmpAg6fBNNAGR9eVTtiOMok",
+    authDomain: "tms-operacional.firebaseapp.com",
+    projectId: "tms-operacional",
+    storageBucket: "tms-operacional.firebasestorage.app",
+    messagingSenderId: "24387515230",
+    appId: "1:24387515230:web:892cf9a175e7fb8f2055cf"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  let currentPage = 'dashboard';
+  let dashFilterStatus = null;
+  let motoristas = [];
+  let folgas = [];
+  let registros = [];
+
+  // Listeners
+  onSnapshot(query(collection(db, "motoristas"), orderBy("nome")), (snapshot) => {
+    motoristas = [];
+    snapshot.forEach(d => motoristas.push({ id: d.id, ...d.data() }));
+    recarregarInterface();
+  });
+
+  onSnapshot(collection(db, "folgas"), (snapshot) => {
+    folgas = [];
+    snapshot.forEach(d => folgas.push({ id: d.id, ...d.data() }));
+    recarregarInterface();
+  });
+
+  onSnapshot(query(collection(db, "registros"), orderBy("data", "desc")), (snapshot) => {
+    registros = [];
+    snapshot.forEach(d => registros.push({ id: d.id, ...d.data() }));
+    recarregarInterface();
+  });
+
+  function recarregarInterface() {
+    populateMotoristaSelects();
+    if (currentPage === 'dashboard') renderDashboard();
+    else if (currentPage === 'motoristas') renderMotoristas();
+    else if (currentPage === 'folgas') renderFolgas();
+    else if (currentPage === 'registros') renderRegistros();
+    else if (currentPage === 'score') renderScore();
+    else if (currentPage === 'desempenho') renderDesempenho();
+  }
+
+  function today() { return new Date().toISOString().split('T')[0]; }
+  
+  setInterval(() => {
+    const d = new Date();
+    document.getElementById('clock').textContent = d.toLocaleTimeString('pt-BR');
+  }, 1000);
+
+  function mostrarToast(msg, type='info') {
+    const c = document.getElementById('toast-container');
+    const t = document.createElement('div');
+    t.className = `toast ${type}`;
+    const icons = { success:'✔', error:'✖', info:'⚡' };
+    t.innerHTML = `<span class="toast-icon">${icons[type] || 'ℹ'}</span><div>${msg}</div>`;
+    c.appendChild(t);
+    setTimeout(() => { t.style.animation = 'toastOut 0.2s ease forwards'; setTimeout(() => t.remove(), 200); }, 3500);
+  }
+
+  function navigate(pageId) {
+    currentPage = pageId;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.getElementById(`page-${pageId}`).classList.add('active');
+    
+    const titles = { dashboard:'Dashboard Operacional', motoristas:'Cadastro de Motoristas', folgas:'Folgas & Férias', registros:'Registros Operacionais', score:'Score Operacional', desempenho:'Desempenho' };
+    document.getElementById('topbar-title').textContent = titles[pageId] || '';
+    
+    const navs = document.querySelectorAll('.nav-item');
+    const idx = ['dashboard','motoristas','folgas','registros','score','desempenho'].indexOf(pageId);
+    if(navs[idx]) navs[idx].classList.add('active');
+
+    if (pageId === 'desempenho') {
+      document.getElementById('desempenho-lista').style.display = 'block';
+      document.getElementById('desempenho-detalhe').style.display = 'none';
+      document.getElementById('btn-back-desemp').style.display = 'none';
+    }
+    recarregarInterface();
+  }
+
+  function populateMotoristaSelects() {
+    const selects = ['f-motorista', 'ff-motorista', 'r-motorista', 'rf-motorista'];
+    selects.forEach(id => {
+      const el = document.getElementById(id);
+      if(el) {
+        const currentVal = el.value;
+        let html = id.includes('ff') || id.includes('rf') ? '<option value="">Todos</option>' : '';
+        html += motoristas.map(m => `<option value="${m.id}">${m.nome} (${m.placa})</option>`).join('');
+        el.innerHTML = html;
+        if(currentVal && motoristas.some(m => m.id === currentVal)) el.value = currentVal;
+      }
+    });
+  }
+
+  function validarCPF(cpf) {
+    cpf = cpf.replace(/[^\d]/g, '');
+    if (cpf.length !== 11) return false;
+    if (/^(\d)\1{10}$/.test(cpf)) return false;
+    let sum = 0, rest;
+    for (let i = 1; i <= 9; i++) sum += parseInt(cpf.substring(i-1, i)) * (11 - i);
+    rest = (sum * 10) % 11;
+    if (rest === 10 || rest === 11) rest = 0;
+    if (rest !== parseInt(cpf.substring(9, 10))) return false;
+    sum = 0;
+    for (let i = 1; i <= 10; i++) sum += parseInt(cpf.substring(i-1, i)) * (12 - i);
+    rest = (sum * 10) % 11;
+    if (rest === 10 || rest === 11) rest = 0;
+    return rest === parseInt(cpf.substring(10, 11));
+  }
+
+  function formatarCPF(cpf) {
+    cpf = cpf.replace(/[^\d]/g, '');
+    if (cpf.length === 11) return cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+    return cpf;
+  }
+
+  document.getElementById('m-cpf')?.addEventListener('input', function(e) {
+    let val = e.target.value.replace(/[^\d]/g, '');
+    if (val.length > 11) val = val.slice(0, 11);
+    if (val.length >= 4) val = val.replace(/(\d{3})(\d)/, '$1.$2');
+    if (val.length >= 8) val = val.replace(/(\d{3})(\d{3})(\d)/, '$1.$2.$3');
+    if (val.length >= 11) val = val.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+    e.target.value = val;
+  });
+
+  async function verificarDuplicados(nome, cpf, idIgnorar = null) {
+    for (const m of motoristas) {
+      if (idIgnorar && m.id === idIgnorar) continue;
+      if (m.nome?.toLowerCase() === nome.toLowerCase()) return { erro: true, campo: 'nome', msg: 'Já existe um motorista com este nome!' };
+      if (m.cpf === cpf) return { erro: true, campo: 'cpf', msg: 'Já existe um motorista com este CPF!' };
+    }
+    return { erro: false };
+  }
+
+  function processarMotoristasDados() {
+    const t = today();
+    return motoristas.map(m => {
+      const fAtiva = folgas.find(f => f.motoristaId === m.id && t >= f.inicio && t <= f.fim);
+      let status = 'ativo';
+      if(fAtiva) status = fAtiva.tipo === 'Folga' ? 'folga' : 'afastado';
+      
+      const mRegs = registros.filter(r => r.motoristaId === m.id);
+      let score = 100;
+      mRegs.forEach(r => {
+        if(r.tipo === 'Erro') score -= 5;
+        if(r.tipo === 'Justificado') score -= 2;
+        if(r.tipo === 'Alteração') score -= 1;
+      });
+      if(score < 0) score = 0;
+
+      const uReg = mRegs[0];
+      if(status === 'ativo' && uReg && uReg.tipo === 'Erro' && uReg.data === t) status = 'atrasado';
+      
+      return { ...m, status, score, totalRegs: mRegs.length, ultimoReg: uReg ? uReg.data : 'Sem reg.' };
+    });
+  }
+
+  function renderDashboard() {
+    const list = processarMotoristasDados();
+    const search = document.getElementById('dash-search').value.toLowerCase();
+    
+    const total = list.length;
+    const ativos = list.filter(m => m.status === 'ativo').length;
+    const folgasCount = list.filter(m => m.status === 'folga' || m.status === 'afastado').length;
+    const atrasados = list.filter(m => m.status === 'atrasado').length;
+
+    document.getElementById('kpi-grid').innerHTML = `
+      <div class="kpi-card ${dashFilterStatus===null?'active-filter':''}" onclick="window.filterDash(null)"><div class="kpi-label">Frota Cadastrada</div><div class="kpi-value">${total}</div><div class="kpi-sub">Motoristas Totais</div></div>
+      <div class="kpi-card ${dashFilterStatus==='ativo'?'active-filter':''}" style="--kpi-color:var(--green)" onclick="window.filterDash('ativo')"><div class="kpi-label">Em Operação</div><div class="kpi-value">${ativos}</div><div class="kpi-sub">Trabalhando Hoje</div></div>
+      <div class="kpi-card ${dashFilterStatus==='folga'?'active-filter':''}" style="--kpi-color:var(--yellow)" onclick="window.filterDash('folga')"><div class="kpi-label">Afastados</div><div class="kpi-value">${folgasCount}</div><div class="kpi-sub">Escala de descanso</div></div>
+      <div class="kpi-card ${dashFilterStatus==='atrasado'?'active-filter':''}" style="--kpi-color:var(--red)" onclick="window.filterDash('atrasado')"><div class="kpi-label">Alertas</div><div class="kpi-value">${atrasados}</div><div class="kpi-sub">Irregularidades Hoje</div></div>
+    `;
+
+    let filtrados = list;
+    if(dashFilterStatus === 'folga') filtrados = list.filter(m => m.status === 'folga' || m.status === 'afastado');
+    else if(dashFilterStatus) filtrados = list.filter(m => m.status === dashFilterStatus);
+    if(search) filtrados = filtrados.filter(m => m.nome.toLowerCase().includes(search) || m.placa.toLowerCase().includes(search));
+
+    document.getElementById('dash-count').textContent = `${filtrados.length} registros`;
+    const tbody = document.getElementById('dash-table-body');
+    if(!filtrados.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="9">Nenhum motorista encontrado.</td></tr>`; return; }
+
+    tbody.innerHTML = filtrados.map((m, i) => {
+      let stLabel = m.status === 'ativo' ? 'ATIVO' : (m.status === 'atrasado' ? 'ATRASADO' : 'AFASTADO');
+      let colorClass = m.status === 'ativo' ? 'badge-ativo' : (m.status === 'atrasado' ? 'badge-atrasado' : 'badge-folga');
+      let sFill = m.score >= 80 ? 'var(--green)' : (m.score >= 50 ? 'var(--yellow)' : 'var(--red)');
+      return `<tr><td class="td-mono">${i+1}</td><td class="fw-700">${m.nome}</td><td class="td-mono">${m.cpf || '-'}</td><td class="td-mono">${m.placa}</td><td>${m.operador || '-'}</td><td><span class="badge ${colorClass}"><div class="badge-dot"></div>${stLabel}</span></td>
+      <td><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" style="width:${m.score}%; background:${sFill}"></div></div><span class="score-val" style="color:${sFill}">${m.score}%</span></div></td>
+      <td class="td-mono">${m.totalRegs}</td><td class="td-mono">${m.ultimoReg}</td></tr>`;
+    }).join('');
+  }
+
+  async function salvarMotorista() {
+    const nome = document.getElementById('m-nome').value.trim();
+    const cpf = document.getElementById('m-cpf').value.replace(/[^\d]/g, '');
+    const placa = document.getElementById('m-placa').value.trim().toUpperCase();
+    const operador = document.getElementById('m-operador').value.trim();
+    const idEdicao = document.getElementById('m-edit-id').value;
+
+    if(!nome || !cpf || !placa) { mostrarToast("Preencha Nome, CPF e Placa!", "error"); return; }
+    if(!validarCPF(cpf)) { mostrarToast("CPF inválido!", "error"); return; }
+    
+    const cpfFormatado = formatarCPF(cpf);
+    const duplicado = await verificarDuplicados(nome, cpfFormatado, idEdicao);
+    if(duplicado.erro) { mostrarToast(duplicado.msg, "error"); return; }
+
+    const dados = { nome, cpf: cpfFormatado, placa, operador: operador || '' };
+    try {
+      if(idEdicao) { await updateDoc(doc(db, "motoristas", idEdicao), dados); mostrarToast("Motorista atualizado!", "success"); }
+      else { await addDoc(collection(db, "motoristas"), dados); mostrarToast("Motorista cadastrado!", "success"); }
+      cancelarEditMotorista();
+    } catch (e) { mostrarToast("Erro ao salvar", "error"); }
+  }
+
+  function editarMotorista(id, nome, cpf, placa, operador) {
+    document.getElementById('m-nome').value = nome;
+    document.getElementById('m-cpf').value = cpf;
+    document.getElementById('m-placa').value = placa;
+    document.getElementById('m-operador').value = operador || '';
+    document.getElementById('m-edit-id').value = id;
+    document.getElementById('motorista-form-title').textContent = "✏ Editar Motorista";
+  }
+
+  async function deletarMotorista(id) {
+    if(confirm("Deseja remover este motorista?")) { await deleteDoc(doc(db, "motoristas", id)); mostrarToast("Motorista excluído", "info"); }
+  }
+
+  function cancelarEditMotorista() {
+    document.getElementById('m-nome').value = '';
+    document.getElementById('m-cpf').value = '';
+    document.getElementById('m-placa').value = '';
+    document.getElementById('m-operador').value = '';
+    document.getElementById('m-edit-id').value = '';
+    document.getElementById('motorista-form-title').textContent = "➕ Novo Motorista";
+  }
+
+  function renderMotoristas() {
+    const search = document.getElementById('motoristas-search').value.toLowerCase();
+    const list = processarMotoristasDados();
+    let filtrados = search ? list.filter(m => m.nome.toLowerCase().includes(search) || m.placa.toLowerCase().includes(search)) : list;
+    document.getElementById('motoristas-count').textContent = filtrados.length;
+    const tbody = document.getElementById('motoristas-table-body');
+    if(!filtrados.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="8">Nenhum motorista cadastrado.</td></tr>`; return; }
+    tbody.innerHTML = filtrados.map((m, i) => `<tr><td class="td-mono">${i+1}</td><td class="fw-700">${m.nome}</td><td class="td-mono">${m.cpf || '-'}</td><td class="td-mono">${m.placa}</td><td>${m.operador || '-'}</td><td><span class="badge badge-${m.status === 'atrasado' ? 'atrasado' : 'ativo'}">${m.status}</span></td><td class="td-mono fw-700">${m.score}%</td>
+    <td><button class="btn btn-secondary btn-sm" onclick="window.editarMotorista('${m.id}', '${m.nome}', '${m.cpf || ''}', '${m.placa}', '${m.operador || ''}')">✏ Editar</button> <button class="btn btn-danger btn-sm" onclick="window.deletarMotorista('${m.id}')">✕ Excluir</button></td></tr>`).join('');
+  }
+
+  async function salvarFolga() {
+    const motoristaId = document.getElementById('f-motorista').value;
+    const inicio = document.getElementById('f-inicio').value;
+    const fim = document.getElementById('f-fim').value;
+    const tipo = document.getElementById('f-tipo').value;
+    const obs = document.getElementById('f-obs').value;
+    const idEdicao = document.getElementById('f-edit-id').value;
+    if(!motoristaId || !inicio || !fim) { mostrarToast("Preencha todos os campos!", "error"); return; }
+    const dados = { motoristaId, inicio, fim, tipo, obs };
+    try {
+      if(idEdicao) { await updateDoc(doc(db, "folgas", idEdicao), dados); mostrarToast("Atualizado!", "success"); }
+      else { await addDoc(collection(db, "folgas"), dados); mostrarToast("Registrado!", "success"); }
+      cancelarEditFolga();
+    } catch(e) { mostrarToast("Erro ao salvar", "error"); }
+  }
+
+  function editarFolga(id, motId, inicio, fim, tipo, obs) {
+    document.getElementById('f-motorista').value = motId;
+    document.getElementById('f-inicio').value = inicio;
+    document.getElementById('f-fim').value = fim;
+    document.getElementById('f-tipo').value = tipo;
+    document.getElementById('f-obs').value = obs || '';
+    document.getElementById('f-edit-id').value = id;
+    document.getElementById('folga-form-title').textContent = "✏ Editar Afastamento";
+  }
+
+  async function deletarFolga(id) { if(confirm("Excluir?")) { await deleteDoc(doc(db, "folgas", id)); mostrarToast("Removido", "info"); } }
+  function cancelarEditFolga() { document.getElementById('f-inicio').value = today(); document.getElementById('f-fim').value = today(); document.getElementById('f-obs').value = ''; document.getElementById('f-edit-id').value = ''; document.getElementById('folga-form-title').textContent = "➕ Registrar Folga / Férias"; }
+
+  function renderFolgas() {
+    const fMot = document.getElementById('ff-motorista').value;
+    const fSt = document.getElementById('ff-status').value;
+    const t = today();
+    let filtrados = folgas.map(f => {
+      const mot = motoristas.find(m => m.id === f.motoristaId);
+      let situacao = t > f.fim ? 'encerrada' : (t >= f.inicio ? 'ativa' : 'agendada');
+      return { ...f, motNome: mot ? mot.nome : 'Excluído', situacao };
+    });
+    if(fMot) filtrados = filtrados.filter(f => f.motoristaId === fMot);
+    if(fSt) filtrados = filtrados.filter(f => f.situacao === fSt);
+    document.getElementById('folgas-count').textContent = filtrados.length;
+    const tbody = document.getElementById('folgas-table-body');
+    if(!filtrados.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="8">Nenhum registro.</td></tr>`; return; }
+    tbody.innerHTML = filtrados.map((f, i) => `<tr><td class="td-mono">${i+1}</td><td class="fw-700">${f.motNome}</td><td><span class="badge badge-folga">${f.tipo}</span></td><td class="td-mono">${f.inicio}</td><td class="td-mono">${f.fim}</td><td><span class="badge ${f.situacao==='ativa'?'badge-ativo':'badge-alteracao'}">${f.situacao}</span></td><td>${f.obs || '-'}</td>
+    <td><button class="btn btn-secondary btn-sm" onclick="window.editarFolga('${f.id}','${f.motoristaId}','${f.inicio}','${f.fim}','${f.tipo}','${f.obs||''}')">✏</button> <button class="btn btn-danger btn-sm" onclick="window.deletarFolga('${f.id}')">✕</button></td></tr>`).join('');
+  }
+
+  function resetFolgaFilter() { document.getElementById('ff-motorista').value = ''; document.getElementById('ff-status').value = ''; renderFolgas(); }
+
+  async function salvarRegistro() {
+    const motoristaId = document.getElementById('r-motorista').value;
+    const tipo = document.getElementById('r-tipo').value;
+    const data = document.getElementById('r-data').value;
+    const obs = document.getElementById('r-obs').value.trim();
+    const idEdicao = document.getElementById('r-edit-id').value;
+    if(!motoristaId || !data || !obs) { mostrarToast("Preencha todos os campos!", "error"); return; }
+    const dados = { motoristaId, tipo, data, obs };
+    try {
+      if(idEdicao) { await updateDoc(doc(db, "registros", idEdicao), dados); mostrarToast("Atualizado!", "success"); }
+      else { await addDoc(collection(db, "registros"), dados); mostrarToast("Registrado!", "success"); }
+      cancelarEditRegistro();
+    } catch(e) { mostrarToast("Erro ao salvar", "error"); }
+  }
+
+  function editarRegistro(id, motId, tipo, data, obs) {
+    document.getElementById('r-motorista').value = motId;
+    document.getElementById('r-tipo').value = tipo;
+    document.getElementById('r-data').value = data;
+    document.getElementById('r-obs').value = obs;
+    document.getElementById('r-edit-id').value = id;
+    document.getElementById('reg-form-title').textContent = "✏ Editar Ocorrência";
+  }
+
+  async function deletarRegistro(id) { if(confirm("Deletar?")) { await deleteDoc(doc(db, "registros", id)); mostrarToast("Deletado", "info"); } }
+  function cancelarEditRegistro() { document.getElementById('r-data').value = today(); document.getElementById('r-obs').value = ''; document.getElementById('r-edit-id').value = ''; document.getElementById('reg-form-title').textContent = "➕ Novo Registro"; }
+
+  function renderRegistros() {
+    const fMot = document.getElementById('rf-motorista').value;
+    const fTipo = document.getElementById('rf-tipo').value;
+    const fDi = document.getElementById('rf-di').value;
+    const fDf = document.getElementById('rf-df').value;
+    let filtrados = registros.map(r => {
+      const mot = motoristas.find(m => m.id === r.motoristaId);
+      return { ...r, motNome: mot ? mot.nome : 'Excluído', motPlaca: mot ? mot.placa : '???' };
+    });
+    if(fMot) filtrados = filtrados.filter(r => r.motoristaId === fMot);
+    if(fTipo) filtrados = filtrados.filter(r => r.tipo === fTipo);
+    if(fDi) filtrados = filtrados.filter(r => r.data >= fDi);
+    if(fDf) filtrados = filtrados.filter(r => r.data <= fDf);
+    document.getElementById('registros-count').textContent = `${filtrados.length} lançamentos`;
+    const tbody = document.getElementById('registros-table-body');
+    if(!filtrados.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="7">Nenhum registro.</td></tr>`; return; }
+    tbody.innerHTML = filtrados.map((r, i) => {
+      let cClass = r.tipo === 'Correto' ? 'badge-correto' : (r.tipo === 'Erro' ? 'badge-erro' : (r.tipo === 'Justificado' ? 'badge-justificado' : 'badge-alteracao'));
+      return `<tr><td class="td-mono">${i+1}</td><td class="fw-700">${r.motNome}</td><td class="td-mono">${r.motPlaca}</td><td class="td-mono">${r.data}</td><td><span class="badge ${cClass}">${r.tipo}</span></td><td style="max-width:300px; overflow:hidden; text-overflow:ellipsis">${r.obs}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="window.editarRegistro('${r.id}','${r.motoristaId}','${r.tipo}','${r.data}','${r.obs}')">✏</button> <button class="btn btn-danger btn-sm" onclick="window.deletarRegistro('${r.id}')">✕</button></td></tr>`;
+    }).join('');
+  }
+
+  function resetRegFilter() { document.getElementById('rf-motorista').value = ''; document.getElementById('rf-tipo').value = ''; document.getElementById('rf-di').value = ''; document.getElementById('rf-df').value = ''; renderRegistros(); }
+
+  function renderScore() {
+    const list = processarMotoristasDados().sort((a, b) => b.score - a.score);
+    const container = document.getElementById('score-ranking-body');
+    if(!list.length) { container.innerHTML = `<div style="padding:40px; text-align:center">Sem motoristas.</div>`; return; }
+    container.innerHTML = list.map((m, i) => {
+      let topCls = i === 0 ? 'top1' : (i === 1 ? 'top2' : (i === 2 ? 'top3' : ''));
+      let sFill = m.score >= 80 ? 'var(--green)' : (m.score >= 50 ? 'var(--yellow)' : 'var(--red)');
+      return `<div class="rank-row"><div class="rank-num ${topCls}">${i+1}</div><div class="rank-name">${m.nome} <span class="rank-placa">(${m.placa})</span></div><div style="width:140px"><div class="score-bar-wrap"><div class="score-bar-bg"><div class="score-bar-fill" style="width:${m.score}%; background:${sFill}"></div></div><span class="score-val" style="color:${sFill}">${m.score}%</span></div></div></div>`;
+    }).join('');
+  }
+
+  function renderDesempenho() {
+    const list = processarMotoristasDados();
+    const search = document.getElementById('desemp-search').value.toLowerCase();
+    const st = document.getElementById('desemp-filter-status').value;
+    let filtrados = list;
+    if(st === 'Ativo') filtrados = list.filter(m => m.status === 'ativo' || m.status === 'atrasado');
+    if(st === 'Folga') filtrados = list.filter(m => m.status === 'folga' || m.status === 'afastado');
+    if(search) filtrados = filtrados.filter(m => m.nome.toLowerCase().includes(search) || m.placa.toLowerCase().includes(search));
+    const grid = document.getElementById('desempenho-grid');
+    if(!filtrados.length) { grid.innerHTML = `<div style="grid-column:1/-1;padding:40px;text-align:center">Nenhum motorista encontrado.</div>`; return; }
+    grid.innerHTML = filtrados.map(m => {
+      let sFill = m.score >= 80 ? 'var(--green)' : (m.score >= 50 ? 'var(--yellow)' : 'var(--red)');
+      return `<div class="desempenho-card" onclick="window.verDetalheDesempenho('${m.id}')"><div class="dcard-name">${m.nome}</div><div class="dcard-placa">${m.placa}</div><div class="dcard-score-big" style="color:${sFill}">${m.score}%</div><div class="score-bar-bg"><div class="score-bar-fill" style="width:${m.score}%; background:${sFill}"></div></div><div class="dcard-status">${m.totalRegs} Lançamentos</div></div>`;
+    }).join('');
+  }
+
+  function verDetalheDesempenho(id) {
+    const m = processarMotoristasDados().find(x => x.id === id);
+    if(!m) return;
+    document.getElementById('desempenho-lista').style.display = 'none';
+    const container = document.getElementById('desempenho-detalhe');
+    container.style.display = 'block';
+    document.getElementById('btn-back-desemp').style.display = 'inline-flex';
+    const mRegs = registros.filter(r => r.motoristaId === id);
+    const mFolgas = folgas.filter(f => f.motoristaId === id);
+    let histItems = mRegs.map(r => `<div class="history-item"><div class="history-dot" style="background:${r.tipo === 'Correto' ? 'var(--green)' : (r.tipo === 'Erro' ? 'var(--red)' : 'var(--yellow)')}"></div><div class="history-content"><div class="history-label">${r.tipo} <span style="font-weight:normal;color:var(--text-muted)">· ${r.data}</span></div><div class="history-obs">${r.obs}</div></div></div>`);
+    let folgasItems = mFolgas.map(f => `<div class="history-item"><div class="history-dot" style="background:var(--purple)"></div><div class="history-content"><div class="history-label">${f.tipo}</div><div class="history-detail">Período: ${f.inicio} até ${f.fim}</div>${f.obs ? `<div class="history-obs">${f.obs}</div>` : ''}</div></div>`);
+    let sFill = m.score >= 80 ? 'var(--green)' : (m.score >= 50 ? 'var(--yellow)' : 'var(--red)');
+    container.innerHTML = `<div class="form-panel"><div class="form-title">◎ Dossiê: ${m.nome}</div><div style="display:flex; gap:30px; flex-wrap:wrap; margin-bottom:20px"><div><div class="kpi-label">CPF</div><div class="font-mono text-accent">${m.cpf || '-'}</div></div><div><div class="kpi-label">Placa</div><div class="font-mono text-accent">${m.placa}</div></div><div><div class="kpi-label">Operador</div><div class="font-mono text-accent">${m.operador || '-'}</div></div><div><div class="kpi-label">Score</div><div style="font-size:32px;font-weight:700;color:${sFill}">${m.score}%</div></div></div><div class="divider"></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:20px"><div><div class="form-label">◈ Ocorrências (${mRegs.length})</div><div>${histItems.length ? histItems.join('') : '<div class="text-muted">Sem registros.</div>'}</div></div><div><div class="form-label">◷ Afastamentos (${mFolgas.length})</div><div>${folgasItems.length ? folgasItems.join('') : '<div class="text-muted">Nenhum afastamento.</div>'}</div></div></div></div>`;
+  }
+
+  function backDesempenho() { document.getElementById('desempenho-lista').style.display = 'block'; document.getElementById('desempenho-detalhe').style.display = 'none'; document.getElementById('btn-back-desemp').style.display = 'none'; renderDesempenho(); }
+  function resetDesempFilter() { document.getElementById('desemp-filter-status').value = ''; document.getElementById('desemp-search').value = ''; renderDesempenho(); }
+  function filterDash(st) { dashFilterStatus = st; renderDashboard(); }
+  function clearDashFilter() { dashFilterStatus = null; document.getElementById('dash-search').value = ''; renderDashboard(); }
+
+  // Exportações
+  function exportToExcel() {
+    const table = document.getElementById('dashboard-table');
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.table_to_sheet(table);
+    XLSX.utils.book_append_sheet(wb, ws, "Dashboard");
+    XLSX.writeFile(wb, `tms_dashboard_${today()}.xlsx`);
+    mostrarToast("Exportado para Excel!", "success");
+  }
+
+  function exportToPDF() {
+    const element = document.getElementById('dashboard-table');
+    const opt = { margin: 0.5, filename: `tms_dashboard_${today()}.pdf`, image: { type: 'jpeg', quality: 0.98 }, html2canvas: { scale: 2 }, jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' } };
+    html2pdf().set(opt).from(element).save();
+    mostrarToast("Exportando para PDF...", "info");
+  }
+
+  // API Modal
+  function openApiModal() { document.getElementById('api-modal').classList.add('open'); }
+  function closeApiModal() { document.getElementById('api-modal').classList.remove('open'); }
+  function generateApiKey() {
+    const user = document.getElementById('api-user').value;
+    const pass = document.getElementById('api-pass').value;
+    if(!user || !pass) { mostrarToast("Informe usuário e senha!", "error"); return; }
+    const key = btoa(`${user}:${Date.now()}:${Math.random().toString(36)}`);
+    document.getElementById('api-key-display').value = key;
+    localStorage.setItem('tms_api_key', key);
+    localStorage.setItem('tms_api_user', user);
+    mostrarToast("API Key gerada com sucesso!", "success");
+  }
+
+  // Global functions
+  window.navigate = navigate; window.filterDash = filterDash; window.clearDashFilter = clearDashFilter;
+  window.salvarMotorista = salvarMotorista; window.editarMotorista = editarMotorista; window.deletarMotorista = deletarMotorista; window.cancelarEditMotorista = cancelarEditMotorista;
+  window.salvarFolga = salvarFolga; window.editarFolga = editarFolga; window.deletarFolga = deletarFolga; window.cancelarEditFolga = cancelarEditFolga; window.resetFolgaFilter = resetFolgaFilter;
+  window.salvarRegistro = salvarRegistro; window.editarRegistro = editarRegistro; window.deletarRegistro = deletarRegistro; window.cancelarEditRegistro = cancelarEditRegistro; window.resetRegFilter = resetRegFilter;
+  window.renderDesempenho = renderDesempenho; window.verDetalheDesempenho = verDetalheDesempenho; window.backDesempenho = backDesempenho; window.resetDesempFilter = resetDesempFilter;
+  window.openApiModal = openApiModal; window.closeApiModal = closeApiModal; window.generateApiKey = generateApiKey;
+  window.exportToExcel = exportToExcel; window.exportToPDF = exportToPDF;
+
+  document.getElementById('r-data').value = today();
+  document.getElementById('f-inicio').value = today();
+  document.getElementById('f-fim').value = today();
+</script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</body>
+</html>
